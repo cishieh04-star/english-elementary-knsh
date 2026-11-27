@@ -463,7 +463,7 @@ html.wtracing,html.wtracing body{touch-action:none;overscroll-behavior:none}
     </div>
     <div class="homebtns">
       <button class="bigBtn" id="goSolo">開始闖關</button>
-      <button class="bigBtn alt" id="goGroup">小組競賽</button>
+      <button class="bigBtn alt" id="goGroup">分組競賽</button>
     </div>
   </div>
 </section>
@@ -1205,7 +1205,7 @@ const LV=[
 ];
 const layerHtml=i=>`<div class="layer" style="width:${96-i*13}%;background:${LCOL[i%6]}"></div>`;
 
-/* ---------- mixed card questions (大蛋糕關 + 小組競賽) ---------- */
+/* ---------- mixed card questions (大蛋糕關 + 分組競賽) ---------- */
 function mixQ(types){
   const t=rnd(types);
   if(t==='letter'){const q=rnd(LETTER_Q);return {ins:'聽字母，點一下對的字母。',p:listenHtml,say:[{t:LN(q.a),gap:900},{t:LN(q.a)}],o:shuffle(q.o).map(l=>({h:l,ok:l===q.a})),cls:'num'}}
@@ -1395,11 +1395,11 @@ function levelClear(){
   }
 }
 
-/* ---------- 小組競賽 ---------- */
+/* ---------- 分組競賽 ---------- */
 const TEAM=[{n:'紅隊',c:'#ff8a8a'},{n:'藍隊',c:'#8ac8ff'},{n:'黃隊',c:'#ffe27a'},{n:'綠隊',c:'#9be38a'}];
 function groupSetup(){
   unlock();const ov=$('#ov'),pn=$('#ovPanel');ov.hidden=false;
-  pn.innerHTML=`<div class="big">小組競賽</div><p>幾隊比賽？</p><div class="row">${[2,3,4].map(n=>`<button class="bigBtn" data-n="${n}">${n} 隊</button>`).join('')}</div><p style="font-size:15px">每隊輪流答題，每隊 3 題。</p><div class="row"><button class="tb" id="ovBack">回首頁</button></div>`;
+  pn.innerHTML=`<div class="big">分組競賽</div><p>幾隊比賽？</p><div class="row">${[2,3,4].map(n=>`<button class="bigBtn" data-n="${n}">${n} 隊</button>`).join('')}</div><p style="font-size:15px">每隊輪流答題，每隊 3 題。</p><div class="row"><button class="tb" id="ovBack">回首頁</button></div>`;
   $$('#ovPanel [data-n]').forEach(b=>b.onclick=()=>startGroup(+b.dataset.n));
   $('#ovBack').onclick=()=>{ov.hidden=true;hush()};
   SP.voice=SP.homeVoice;say([{t:'請選幾隊比賽',zh:1}]);
@@ -1408,7 +1408,7 @@ function startGroup(n){
   G.run++;hush();G.mode='group';G.teams=TEAM.slice(0,n).map(t=>({...t,s:0}));G.turn=0;G.qi=0;
   G.qs=Array.from({length:n*3},()=>mixQ(['letter','start','numWord','count','howOld','dialog']));
   SP.voice=SP.homeVoice;updVoice();
-  $('#lvTitle').textContent='小組競賽';$('#dots').hidden=true;$('#board').hidden=false;
+  $('#lvTitle').textContent='分組競賽';$('#dots').hidden=true;$('#board').hidden=false;
   show('game');nextQ();
 }
 function drawBoard(){$('#board').innerHTML=G.teams.map((t,i)=>`<span class="team ${i===G.turn?'now':''}" style="background:${t.c}">${t.n} ⭐${t.s}</span>`).join('')}
@@ -1979,6 +1979,7 @@ function showPage(i){
   if(!SH.paused)read()}
 function go(d){var n=SH.page+d;if(n<0)return;if(n>=SH.pages.length){close();SH.opt.onDone&&SH.opt.onDone();return}showPage(n)}
 function close(){SH.closed=true;SH.ptok++;hush();var r=$s('#shRoot');if(r)r.hidden=true}
+window.__SHscene=scene;
 window.StoryHouse={
   open:function(opt){build();SH.opt=opt;SH.pages=opt.pages;SH.closed=false;SH.paused=false;$s('#shPause').hidden=true;
     $s('#shBack').textContent=opt.backText||'回闖關地圖';$s('#shRoot').hidden=false;audioWake();pickVoices();showPage(0)},
@@ -2026,6 +2027,338 @@ function storyDone(i){
   $('#sdStory').onclick=()=>{close();startLevel(i)};
   $('#sdMap').onclick=()=>{close();openMap()};
 }
+</script>
+<script>
+/* 名師教室設定（這一課的故事與單字） */
+window.MX_CFG={en:"The Birthday Party",zh:"生日派對",storyKey:"1-1",vocab:function(){return (()=>[{"w": "cake", "z": "蛋糕", "e": "🎂"}, {"w": "candle", "z": "蠟燭", "e": "🕯️"}, {"w": "balloon", "z": "氣球", "e": "🎈"}, {"w": "gift", "z": "禮物", "e": "🎁"}, {"w": "fish", "z": "魚", "e": "🐟"}, {"w": "goat", "z": "山羊", "e": "🐐"}, {"w": "hat", "z": "帽子", "e": "🎩"}, {"w": "ham", "z": "火腿", "e": "🍖"}, {"w": "jet", "z": "噴射機", "e": "✈️"}])()}};
+</script>
+<script>
+/* =====================================================================
+   名師教室外掛（與 wonder-world-5-1 同樣的功能）：
+   1. 名師教室：章節拉把（數字標在線條上）＋段落拉把，自動往下講
+      開場 → 單字 → 英文說故事 → 故事一句一句（先說英文，再講意思）→ 總複習
+   2. 說故事時，畫面只留說話的人
+   3. 首頁：簡短使用說明（文字＋輔助圖）＋「名師教室」按鍵；「小組競賽」改名「分組競賽」
+   聲音只挑好聽的；找不到就用裝置預設聲音，不指定怪聲音。
+===================================================================== */
+(function(){
+"use strict";
+var CFG=window.MX_CFG||{};
+var $m=function(s,r){return (r||document).querySelector(s)};
+var $$m=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')};
+
+/* ---------------- 說故事只留說話的人 ---------------- */
+function speakerOnly(pg){
+  try{if(!pg||!pg.cast||!pg.w||pg.w==='all')return pg;
+    var c=pg.cast.filter(function(x){return x[0]===pg.w});
+    if(!c.length||c.length===pg.cast.length)return pg;
+    var o={};for(var k in pg)o[k]=pg[k];o.cast=c;
+    if(pg.act)o.act=pg.act.filter(function(a){return !/^[a-z]/i.test(a[0])||/^p\d/.test(a[0])||a[0]===pg.w});
+    return o}catch(e){return pg}}
+if(typeof window.sceneSVG==='function'){var _sc=window.sceneSVG;window.sceneSVG=function(pg){return _sc(speakerOnly(pg))}}
+if(window.StoryHouse&&typeof window.StoryHouse.open==='function'){var _op=window.StoryHouse.open;
+  window.StoryHouse.open=function(opt){try{if(opt&&opt.pages)opt.pages=opt.pages.map(speakerOnly)}catch(e){}return _op.apply(this,arguments)}}
+function drawScene(pg){
+  pg=speakerOnly(pg);
+  try{if(typeof window.sceneSVG==='function')return window.sceneSVG(pg);if(typeof window.__SHscene==='function')return window.__SHscene(pg)}catch(e){}
+  return '<svg viewBox="0 0 400 240"><rect width="400" height="240" fill="#bfe6ff"/></svg>'}
+function storyPages(){
+  try{if(CFG.storyKey&&window.STORY_DATA&&STORY_DATA[CFG.storyKey])return STORY_DATA[CFG.storyKey].pages}catch(e){}
+  try{if(typeof STORY_ALL!=='undefined')return STORY_ALL}catch(e){}
+  return []}
+function vocab(){try{var v=CFG.vocab?CFG.vocab():[];return v.filter(function(x){return x&&x.w})}catch(e){return []}}
+var WHOZ={kevin:'Kevin',girl:'女孩',boy:'男孩',boka:'Boka',jello:'Jello',santa:'聖誕老人',dragon:'小龍',all:'大家',blue:'藍色小怪獸',pink:'粉紅小怪獸',
+  mom:'媽媽',dad:'爸爸',teacher:'老師',grandma:'奶奶',grandpa:'爺爺',max:'Max',amy:'Amy',ben:'Ben',ken:'Ken',eve:'Eve',joe:'Joe'};
+function whoName(w){if(!w)return '';return WHOZ[w]||WHOZ[String(w).toLowerCase()]||w}
+
+/* ---------------- 語音：只挑好聽的聲音 ---------------- */
+var BAD=/(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|junior|organ|superstar|trinoids|whisper|wobble|zarvox|fred|ralph|kathy|princess|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|novelty|robot)/i;
+var EN_PREF=['Samantha','Google US English','Microsoft Aria Online','Microsoft Jenny Online','Microsoft Ava Online','Allison','Ava','Susan','Karen','Microsoft Zira'];
+var ZH_PREF=['Meijia','Mei-Jia','美佳','Google 國語（臺灣）','Google 國語(臺灣)','Microsoft HsiaoChen Online','Microsoft HsiaoYu Online','Microsoft Hanhan','Microsoft Yating'];
+var VO=[];function loadV(){try{VO=speechSynthesis.getVoices()||[]}catch(e){VO=[]}}
+if('speechSynthesis' in window){loadV();try{speechSynthesis.addEventListener('voiceschanged',loadV)}catch(e){}}
+function pickV(lang){var pref=lang==='en'?EN_PREF:ZH_PREF;for(var i=0;i<pref.length;i++){var n=pref[i];
+  for(var j=0;j<VO.length;j++){var v=VO[j];if((v.name===n||v.name.indexOf(n)===0)&&!BAD.test(v.name)&&(lang==='en'?/^en/i.test(v.lang):/(zh[-_]TW|zh[-_]Hant|cmn[-_]TW)/i.test(v.lang)))return v}}return null}
+var S={mult:0.85,guide:true,paused:false,tok:0,waiters:[]};
+function utter(text,lang){return new Promise(function(res){
+  var rate=Math.max(0.5,Math.min(1.4,(lang==='en'?0.85:0.95)*S.mult));
+  var est=(lang==='en'?text.length*85:text.length*280)/rate+3500;
+  if(!('speechSynthesis' in window)){setTimeout(function(){res('done')},Math.min(est,2500));return}
+  var u;try{u=new SpeechSynthesisUtterance(text)}catch(e){res('done');return}
+  var v=pickV(lang);u.lang=v?v.lang:(lang==='en'?'en-US':'zh-TW');if(v)u.voice=v;u.rate=rate;u.pitch=1;u.volume=1;
+  var fin=false,tm;var done=function(r){if(fin)return;fin=true;clearTimeout(tm);res(r)};
+  u.onend=function(){done('done')};u.onerror=function(){done('cancel')};tm=setTimeout(function(){done('done')},est);
+  try{speechSynthesis.speak(u)}catch(e){done('done')}})}
+function stopSpeech(){S.tok++;try{speechSynthesis.cancel()}catch(e){}return S.tok}
+function waitIfPaused(){return new Promise(function(r){if(!S.paused)r();else S.waiters.push(r)})}
+function setPaused(p){S.paused=p;var root=$m('#mxRoot');if(root)root.classList.toggle('mxPaused',p);
+  if(p){try{speechSynthesis.cancel()}catch(e){}}else{S.waiters.splice(0).forEach(function(r){r()})}
+  $$m('#mxRoot .mxPause').forEach(function(b){b.classList.toggle('act',p)})}
+function sleep(ms,tok){return new Promise(function(res){var left=ms;(function tick(){
+  if(tok!==undefined&&tok!==S.tok){res();return}if(S.paused){setTimeout(tick,100);return}
+  if(left<=0){res();return}var t=Math.min(left,100);left-=t;setTimeout(tick,t)})()})}
+function splitMix(s){var out=[],re=/[A-Za-z][A-Za-z0-9'’\-\s,.!?…]*[A-Za-z0-9.!?'’]|[A-Za-z]/g,last=0,m;
+  while((m=re.exec(s))){if(m.index>last)out.push(['zh',s.slice(last,m.index)]);out.push(['en',m[0].replace(/…/g,'')]);last=re.lastIndex}
+  if(last<s.length)out.push(['zh',s.slice(last)]);
+  return out.filter(function(p){return p[0]==='en'?/[A-Za-z]/.test(p[1]):/[一-鿿0-9]/.test(p[1])})}
+var E=function(t){return ['en',t]},Z=function(t){return ['zh',t]},M=function(t){return ['mix',t]},W=function(ms){return ['wait',ms]},D=function(fn){return ['do',fn]};
+async function say(segs,opts){opts=opts||{};var tok=S.tok;if(opts.guide&&!S.guide)return true;
+  for(var i=0;i<segs.length;i++){var seg=segs[i];if(typeof seg==='string')seg=['mix',seg];var k=seg[0],v=seg[1];
+    if(tok!==S.tok)return false;
+    if(k==='wait'){await sleep(v,tok);continue}
+    if(k==='do'){try{v()}catch(e){}continue}
+    var parts=k==='mix'?splitMix(v):[[k,v]];
+    for(var j=0;j<parts.length;j++){for(;;){await waitIfPaused();if(tok!==S.tok)return false;
+      await utter(parts[j][1],parts[j][0]);if(tok!==S.tok)return false;if(S.paused)continue;break}}}
+  return tok===S.tok}
+var LETTER={a:'A.',b:'bee',c:'see',d:'dee',e:'ee',f:'eff',g:'gee',h:'aitch',i:'eye',j:'jay',k:'kay',l:'el',m:'em',n:'en',o:'oh',p:'pee',q:'cue',r:'are',s:'ess',t:'tee',u:'you',v:'vee',w:'double you',x:'ex',y:'why',z:'zee'};
+var AC=null;function tone(f,t0,d,g){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+  var o=AC.createOscillator(),gn=AC.createGain(),t=AC.currentTime+t0;o.type='sine';o.frequency.value=f;gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(g||0.05,t+0.02);gn.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(gn);gn.connect(AC.destination);o.start(t);o.stop(t+d+0.05)}catch(e){}}
+function sfxWin(){[523,587,659,784,880,1047,1319].forEach(function(f,i){tone(f,i*0.11,0.5,0.045)})}
+function stopHost(){try{if(typeof window.hush==='function')window.hush()}catch(e){}try{if(window.Speech&&Speech.stop)Speech.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
+
+/* ---------------- 圖 ---------------- */
+function owl(){return '<g><ellipse cx="0" cy="-80" rx="58" ry="78" fill="#a8764a"/><ellipse cx="0" cy="-60" rx="38" ry="50" fill="#f3dfc1"/><path d="M-58 -90 Q-80 -60 -50 -30" fill="#8c5c33"/><path d="M58 -90 Q80 -60 50 -30" fill="#8c5c33"/><circle cx="-22" cy="-118" r="20" fill="#fff" stroke="#3b3b3b" stroke-width="4"/><circle cx="22" cy="-118" r="20" fill="#fff" stroke="#3b3b3b" stroke-width="4"/><line x1="-2" y1="-118" x2="2" y2="-118" stroke="#3b3b3b" stroke-width="4"/><circle cx="-20" cy="-116" r="8" fill="#2b2b2b"/><circle cx="20" cy="-116" r="8" fill="#2b2b2b"/><path d="M-7 -100 L7 -100 L0 -88Z" fill="#ff9a3d"/><path d="M-46 -160 L0 -178 L46 -160 L0 -142Z" fill="#23395d"/><rect x="-22" y="-160" width="44" height="14" fill="#23395d"/><path d="M40 -160 L44 -136" stroke="#ffd23f" stroke-width="3"/><circle cx="44" cy="-134" r="4" fill="#ffd23f"/><path d="M-20 -2 l-6 -10 M-20 -2 l0 -12 M-20 -2 l6 -10 M20 -2 l-6 -10 M20 -2 l0 -12 M20 -2 l6 -10" stroke="#ff9a3d" stroke-width="4" stroke-linecap="round"/></g>'}
+function owlSVG(label){return '<svg class="mxOwl" viewBox="-110 -200 220 240"><g class="mxBob">'+owl()+'</g>'+(label?'<rect x="-70" y="6" width="140" height="28" rx="12" fill="#fff" stroke="#9ccff0"/><text x="0" y="26" font-size="18" text-anchor="middle" font-weight="bold" fill="#1d3f74">貓頭鷹老師</text>':'')+'</svg>'}
+function picHTML(v){
+  if(v.pic)return '<div class="mxP">'+v.pic+'</div>';
+  if(v.svg)return '<div class="mxP">'+v.svg+'</div>';
+  if(v.num!==undefined)return '<div class="mxP mxNum en">'+v.num+'</div>';
+  if(v.color)return '<div class="mxP"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="'+v.color+'" stroke="#333" stroke-width="3"/></svg></div>';
+  return '<div class="mxP mxEmo">'+(v.e||'⭐')+'</div>'}
+
+/* ---------------- 樣式 ---------------- */
+var CSS='\
+#mxRoot{position:fixed;inset:0;z-index:99990;background:#c9efff;display:none;flex-direction:column;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:#23395d;-webkit-user-select:none;user-select:none;touch-action:manipulation}\
+#mxRoot.on{display:flex}#mxRoot *{box-sizing:border-box}\
+#mxRoot.mxPaused *{animation-play-state:paused!important}\
+#mxRoot .en{font-family:"Andika","Comic Sans MS","Chalkboard SE","Arial Rounded MT Bold",Arial,sans-serif}\
+#mxRoot button{font-family:inherit;cursor:pointer;border:none;margin:0}\
+.mxTop{flex:0 0 auto;background:#1f78c1;color:#fff;padding:calc(5px + env(safe-area-inset-top,0px)) 6px 6px;display:flex;flex-direction:column;gap:5px;box-shadow:0 3px 8px rgba(0,0,0,.15)}\
+.mxRow{display:flex;align-items:center;gap:6px}\
+.mxTtl{flex:1;font-weight:bold;font-size:clamp(16px,3.8vw,24px);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\
+.mxBack{background:#fff!important;color:#1f78c1;font-weight:bold;border-radius:12px;padding:6px 10px;font-size:clamp(14px,3.4vw,18px)}\
+.mxCtrls{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}\
+.mxCtrls button{background:rgba(255,255,255,.95);color:#1f4f8a;border-radius:10px;padding:5px 8px;font-size:clamp(12px,3vw,16px);font-weight:bold;white-space:nowrap}\
+.mxCtrls button.off{background:#ffe1e1;color:#b02a2a}.mxCtrls button.act{background:#ff7a3d;color:#fff}\
+.mxCtrls .mxSpd{background:#e8f6ff;color:#1f4f8a;border-radius:10px;padding:5px 7px;font-size:clamp(12px,3vw,16px);font-weight:bold}\
+.mxChap{flex:0 0 auto;margin:5px 6px 0;background:#fff;border-radius:14px;padding:4px 10px 2px;box-shadow:0 2px 6px rgba(0,0,0,.08)}\
+.mxChapTop{display:flex;align-items:center;gap:8px;font-weight:bold;color:#1f4f8a;font-size:clamp(13px,3vw,17px)}\
+.mxChapTop b{color:#ff7a3d;font-size:clamp(15px,3.6vw,20px)}\
+.mxTrack{position:relative;margin:0 20px}\
+.mxBar{position:relative;height:46px;touch-action:none;cursor:pointer}\
+.mxBar::before{content:"";position:absolute;left:0;right:0;top:50%;height:10px;margin-top:-5px;border-radius:5px;background:#cfe3f5}\
+.mxFill{position:absolute;left:0;top:50%;height:10px;margin-top:-5px;border-radius:5px;background:linear-gradient(90deg,#9ccff0,#1f78c1);transition:width .25s}\
+.mxDot{position:absolute;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;background:#fff;border:3px solid #9ccff0;color:#1f4f8a;font-weight:bold;font-size:16px;display:flex;align-items:center;justify-content:center;z-index:2}\
+.mxDot.past{border-color:#1f78c1;background:#e8f6ff}\
+.mxThumb{position:absolute;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;background:#ff7a3d;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);color:#fff;font-weight:bold;font-size:20px;display:flex;align-items:center;justify-content:center;z-index:3;transition:left .25s;pointer-events:none}\
+.mxBar.drag .mxThumb,.mxBar.drag .mxFill{transition:none}\
+.mxTicks{position:relative;height:1.5em;font-size:clamp(10px,2.4vw,14px)}\
+.mxTicks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;color:#6a7d99;font-weight:bold;border-radius:8px;padding:1px 6px;cursor:pointer}\
+.mxTicks span.cur{color:#fff;background:#1f78c1}\
+.mxTicks span:first-child{transform:translateX(-20px)}.mxTicks span:last-child{transform:translateX(calc(-100% + 20px))}\
+.mxTicks i{font-style:normal}.mxTicks .sh{display:none}@media (max-width:640px){.mxTicks .lg{display:none}.mxTicks .sh{display:inline}}\
+.mxSeg{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:2px 10px;font-size:clamp(12px,2.8vw,15px);color:#1f4f8a;font-weight:bold}\
+.mxSeg input{flex:1;height:26px;accent-color:#ff7a3d}\
+.mxStage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px}\
+.mxStage>svg{max-width:100%;max-height:100%;height:100%;width:auto;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,.15);background:#bfe6ff}\
+.mxCard{background:#fff;border-radius:18px;box-shadow:0 4px 12px rgba(0,0,0,.12);padding:10px;display:flex;align-items:center;justify-content:center;gap:16px;width:100%;height:100%;flex-direction:column}\
+@media (min-aspect-ratio:1/1){.mxCard.row{flex-direction:row;gap:28px}}\
+.mxP{height:clamp(110px,34vh,320px);display:flex;align-items:center;justify-content:center;animation:mxPop .5s ease}\
+.mxP svg{height:100%!important;width:auto!important;max-width:none!important;display:block}\
+.mxEmo{font-size:clamp(90px,28vh,240px);line-height:1}\
+.mxNum{font-size:clamp(80px,24vh,200px);font-weight:bold;color:#1f78c1}\
+.mxWord{font-size:clamp(30px,min(9vw,9vh),80px);font-weight:bold;color:#1d3f74;letter-spacing:2px;text-align:center;line-height:1.1}\
+.mxWord span{display:inline-block;transition:transform .2s,color .2s}\
+.mxWord span.on{transform:scale(1.6) translateY(-6px);color:#ff7a3d}\
+.mxZh{font-size:clamp(20px,min(6vw,6vh),48px);color:#c0392b;font-weight:bold;text-align:center}\
+.mxCap{flex:0 0 auto;background:#fff;margin:0 6px calc(6px + env(safe-area-inset-bottom,0px));border-radius:16px;padding:6px 10px;text-align:center;box-shadow:0 3px 8px rgba(0,0,0,.1)}\
+.mxWho{font-size:clamp(13px,2.8vw,18px);color:#6a7d99}\
+.mxCe{font-size:clamp(18px,min(4.6vw,5.4vh),38px);font-weight:bold;color:#1d3f74;line-height:1.25}\
+.mxCz{font-size:clamp(15px,min(3.8vw,4.4vh),28px);color:#c0392b;font-weight:bold;min-height:1.2em}\
+.mxTip{font-size:clamp(14px,min(3.3vw,3.6vh),22px);color:#7a4b00;background:#fff3c4;border-radius:12px;padding:4px 10px;margin-top:4px;line-height:1.45;display:none}\
+.mxTip.on{display:block;animation:mxPop .4s}\
+.mxW.hl{background:#ffe066;border-radius:8px}\
+.mxGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(90px,22vw,150px),1fr));gap:8px;width:100%;max-height:100%;overflow:hidden;align-content:center}\
+.mxGc{background:#fff;border:3px solid #9ccff0;border-radius:14px;display:flex;flex-direction:column;align-items:center;padding:4px;transition:transform .2s}\
+.mxGc.on{border-color:#ff7a3d;transform:scale(1.08);box-shadow:0 0 0 4px #ffd8c2}\
+.mxGc .mxP{height:clamp(44px,11vh,90px);animation:none}.mxGc .mxEmo{font-size:clamp(36px,9vh,74px)}.mxGc .mxNum{font-size:clamp(34px,9vh,70px)}\
+.mxGc b{font-size:clamp(14px,3.4vw,22px);color:#1d3f74}.mxGc small{font-size:clamp(12px,2.8vw,17px);color:#c0392b;font-weight:bold}\
+.mxOwl{height:100%;max-height:100%;width:auto}\
+.mxBob{animation:mxBob 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}\
+@keyframes mxBob{50%{transform:translateY(-8px)}}@keyframes mxPop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}\
+.mxOv{position:absolute;inset:0;background:rgba(10,30,60,.55);display:none;align-items:center;justify-content:center;z-index:5;padding:12px}\
+.mxOv.on{display:flex}\
+.mxPanel{background:#fff;border-radius:24px;padding:16px;text-align:center;max-width:560px;width:100%;display:flex;flex-direction:column;gap:10px;align-items:center}\
+.mxPanel h2{font-size:clamp(26px,6.5vw,44px);color:#ff7a3d;margin:0}\
+.mxPanel p{font-size:clamp(16px,3.8vw,22px);font-weight:bold;margin:0}\
+.mxBtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}\
+.mxBtns button{font-size:clamp(18px,4.4vw,26px);padding:10px 18px;border-radius:16px;font-weight:bold;color:#fff!important;background:#1f78c1!important;box-shadow:0 5px 0 #145489}\
+.mxBtns button.alt{background:#39b54a!important;box-shadow:0 5px 0 #237a30}\
+@media (max-height:480px){.mxChap{display:flex;align-items:center;gap:8px;padding:2px 10px;margin-top:3px}.mxChapTop{flex:0 0 auto;min-width:13em}.mxTrack{flex:1}.mxBar{height:38px}.mxDot{width:26px;height:26px;font-size:14px}.mxThumb{width:36px;height:36px;font-size:17px}.mxTicks{display:none}.mxSeg input{height:20px}.mxCap{padding:3px 8px}.mxWho{display:none}.mxTop{flex-direction:row;flex-wrap:wrap;align-items:center}.mxRow{flex:1 1 280px}}\
+.mxGuide{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:min(96vw,900px);margin:4px auto}\
+@media (max-aspect-ratio:1/1){.mxGuide{grid-template-columns:1fr 1fr}}\
+.mxGcard{background:rgba(255,255,255,.95);border:2px solid #9ccff0;border-radius:14px;padding:4px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;min-width:0;color:#23395d}\
+.mxGno{position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:#ff7a3d;color:#fff;font:bold 13px/20px sans-serif;text-align:center}\
+.mxGpic{height:clamp(34px,6.5vh,64px);display:flex;align-items:center;justify-content:center;gap:3px;flex-wrap:wrap;align-content:center}\
+.mxGpic svg{height:100%;width:auto}\
+.mxGtx{font-size:clamp(12px,min(3.2vw,2.2vh),16px);font-weight:bold;text-align:center;line-height:1.3}.mxGtx b{color:#c0392b}\
+.mxMb{background:#1f78c1;color:#fff;border-radius:7px;padding:1px 5px;font-size:clamp(10px,min(2.5vw,1.7vh),13px);font-weight:bold;white-space:nowrap}\
+.mxTeachBtn{background:#8e5bd6!important;color:#fff!important}\
+@media (max-height:700px){.mxGpic{height:clamp(26px,5vh,40px)}.mxGtx{font-size:12px;line-height:1.2}.mxGcard{padding:2px 3px 3px}.mxGuide{margin:2px auto;gap:4px}}\
+@media (max-height:520px){.mxGpic{display:none}.mxGtx br{display:none}.mxGno{position:static;display:inline-block;margin-right:2px}.mxGcard{flex-direction:row;justify-content:center}}\
+';
+
+/* ---------------- 名師教室 ---------------- */
+var CH=[],CHS=[],steps=[],cur=0,built=false;
+function build(){
+  if(built)return;built=true;
+  var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+  var r=document.createElement('div');r.id='mxRoot';
+  r.innerHTML='<div class="mxTop"><div class="mxRow"><button class="mxBack" id="mxBack">回首頁</button><div class="mxTtl" id="mxTtl">名師教室</div></div>'+
+   '<div class="mxCtrls"><button id="mxVoice">🔊 不要語音說明</button><button id="mxSlow">🐢 唸慢一點</button><span class="mxSpd">語速 <b id="mxSpv"></b></span><button id="mxFast">🐇 唸快一點</button><button class="mxPause" id="mxPause">⏸ 暫停</button><button id="mxGo">▶ 繼續</button></div></div>'+
+   '<div class="mxChap"><div class="mxChapTop">章節拉把 <b id="mxChName"></b></div><div class="mxTrack"><div class="mxBar" id="mxBar"></div><div class="mxTicks" id="mxTicks"></div></div></div>'+
+   '<div class="mxSeg">段落 <input type="range" id="mxSl" min="0" max="1" value="0"><span id="mxNo"></span></div>'+
+   '<div class="mxStage" id="mxStage"></div><div class="mxCap" id="mxCap"></div>'+
+   '<div class="mxOv" id="mxOv"><div class="mxPanel" id="mxPanel"></div></div>';
+  document.body.appendChild(r);
+  $m('#mxBack').onclick=closeLesson;
+  $m('#mxVoice').onclick=function(){S.guide=!S.guide;updCtrls()};
+  $m('#mxSlow').onclick=function(){S.mult=Math.max(0.55,+(S.mult-0.1).toFixed(2));updCtrls()};
+  $m('#mxFast').onclick=function(){S.mult=Math.min(1.35,+(S.mult+0.1).toFixed(2));updCtrls()};
+  $m('#mxPause').onclick=function(){setPaused(true)};
+  $m('#mxGo').onclick=function(){setPaused(false)};
+  $m('#mxSl').oninput=function(e){$m('#mxNo').textContent=(+e.target.value+1)+' / '+steps.length};
+  $m('#mxSl').onchange=function(e){go(+e.target.value)};
+  var bar=$m('#mxBar'),drag=null;
+  var idxAt=function(e){var b=bar.getBoundingClientRect();var f=Math.max(0,Math.min(1,(e.clientX-b.left)/b.width));return Math.round(f*(CH.length-1))};
+  bar.addEventListener('pointerdown',function(e){e.preventDefault();try{bar.setPointerCapture(e.pointerId)}catch(x){}bar.classList.add('drag');drag=idxAt(e);showCh(drag)});
+  bar.addEventListener('pointermove',function(e){if(drag===null)return;e.preventDefault();var c=idxAt(e);if(c!==drag){drag=c;showCh(c)}});
+  var end=function(){if(drag===null)return;var c=drag;drag=null;bar.classList.remove('drag');goCh(c)};
+  bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);
+  ['touchstart','touchmove'].forEach(function(ev){bar.addEventListener(ev,function(e){e.preventDefault()},{passive:false})});
+  ['touchmove'].forEach(function(ev){r.addEventListener(ev,function(e){if(e.target.closest&&!e.target.closest('input'))e.preventDefault()},{passive:false})});
+  updCtrls();
+}
+function updCtrls(){var b=$m('#mxVoice');if(b){b.textContent=S.guide?'🔊 不要語音說明':'🔇 要語音說明';b.classList.toggle('off',!S.guide)}var s=$m('#mxSpv');if(s)s.textContent=Math.round(S.mult*100)+'%'}
+function stage(h){$m('#mxStage').innerHTML=h}
+function cap(h){$m('#mxCap').innerHTML=h}
+function wordSpans(s){return s.split(' ').map(function(w){return '<span class="mxW en">'+esc(w)+'</span>'}).join(' ')}
+function hlAll(on){return D(function(){$$m('#mxCap .mxW').forEach(function(w){w.classList.toggle('hl',on)})})}
+
+function makeSteps(){
+  var pages=storyPages().filter(function(p){return p&&p.en});
+  var voc=vocab();
+  var title=CFG.title||document.title;
+  CH=[];CHS=[];var st=[];
+  function chap(name,short){CH.push(name);CHS.push(short);return CH.length-1}
+  var c0=chap('開場','開場');
+  st.push({ch:c0,show:function(){stage(owlSVG(true));cap('<div class="mxCe en">'+esc(CFG.en||'')+'</div><div class="mxCz">'+esc(CFG.zh||title)+'</div>')},
+    segs:[Z('大家好，我是貓頭鷹老師。'),M('今天我們學'+(CFG.zh||title)+'。'),Z(voc.length?'我們先認識單字，再聽英文故事，然後一句一句看故事的意思。':'我們先聽英文故事，然後一句一句看故事的意思。')]});
+  if(voc.length){
+    var c1=chap('單字','單字');
+    voc.forEach(function(v,idx){
+      var word=v.w,canSpell=/^[A-Za-z]{1,9}$/.test(word);
+      st.push({ch:c1,show:function(){stage('<div class="mxCard row">'+picHTML(v)+'<div><div class="mxWord en" id="mxBw">'+word.split('').map(function(c){return '<span>'+(c===' '?'&nbsp;':esc(c))+'</span>'}).join('')+'</div><div class="mxZh">'+esc(v.z)+'</div></div></div>');
+          cap('<div class="mxWho">單字 '+(idx+1)+' / '+voc.length+'</div><div class="mxCe en">'+esc(word)+'</div><div class="mxCz">'+esc(v.z)+'</div>')},
+        segs:[E(word),W(300),M(v.z),W(300)].concat(canSpell?[].concat.apply([],word.toLowerCase().split('').map(function(c,i){return [D(function(){$$m('#mxBw span').forEach(function(s,j){s.classList.toggle('on',j===i)})}),E(LETTER[c]||c),W(200)]})).concat([D(function(){$$m('#mxBw span').forEach(function(s){s.classList.remove('on')})}),W(200)]):[]).concat([E(word)])});
+    });
+  }
+  if(pages.length){
+    var c2=chap('英文說故事','英文故事');
+    pages.forEach(function(pg,i){
+      st.push({ch:c2,show:function(){stage(drawScene(pg));cap('<div class="mxWho">英文說故事 '+(i+1)+' / '+pages.length+'・'+esc(whoName(pg.w))+'</div><div class="mxCe">'+wordSpans(pg.en)+'</div>')},
+        segs:(i===0?[Z('我們先用英文，把整個故事聽一次。看著圖，猜猜看他們在說什麼。'),W(400)]:[]).concat([hlAll(true),E(pg.en),hlAll(false)]).concat(i===pages.length-1?[W(600),Z('故事聽完了。接下來，老師一句一句說明意思。')]:[])});
+    });
+    var c3=chap('故事一句一句','一句一句');
+    pages.forEach(function(pg,i){
+      var tip=(pg.tip&&!pg.noTip)?pg.tip:'';
+      st.push({ch:c3,show:function(){stage(drawScene(pg));cap('<div class="mxWho">第 '+(i+1)+' 句・'+esc(whoName(pg.w))+' 說</div><div class="mxCe">'+wordSpans(pg.en)+'</div><div class="mxCz" id="mxZh"></div><div class="mxTip" id="mxTip">💡 '+esc(tip)+'</div>')},
+        segs:[hlAll(true),E(pg.en),hlAll(false),W(300),D(function(){var z=$m('#mxZh');if(z)z.textContent=pg.zh}),M('意思是：'+pg.zh)]
+          .concat(tip?[W(300),D(function(){var t=$m('#mxTip');if(t)t.classList.add('on')}),M(tip)]:[]).concat([W(300),hlAll(true),E(pg.en),hlAll(false)])});
+    });
+  }
+  var c4=chap('總複習','複習');
+  st.push({ch:c4,show:function(){
+      if(voc.length)stage('<div class="mxCard"><div class="mxGrid">'+voc.map(function(v,i){return '<div class="mxGc" data-i="'+i+'">'+picHTML(v)+'<b class="en">'+esc(v.w)+'</b><small>'+esc(v.z)+'</small></div>'}).join('')+'</div></div>');
+      else stage(owlSVG(true));
+      cap('<div class="mxCe">總複習</div><div class="mxCz">'+(voc.length?'看圖，再唸一次':'名師教室上完了')+'</div>')},
+    segs:(voc.length?[Z('最後，我們把單字再唸一次。')].concat([].concat.apply([],voc.map(function(v,i){return [D(function(){$$m('.mxGc').forEach(function(g,j){g.classList.toggle('on',j===i)})}),E(v.w),M(v.z),W(250)]}))).concat([D(function(){$$m('.mxGc').forEach(function(g){g.classList.remove('on')})})]):[])
+      .concat([Z('名師教室上完了，去闖關吧！')])});
+  return st;
+}
+function showCh(ch){var pc=CH.length>1?ch/(CH.length-1)*100:0;var th=$m('#mxThumb');if(!th)return;th.style.left=pc+'%';th.textContent=ch+1;$m('#mxFill').style.width=pc+'%';
+  $m('#mxChName').textContent='第 '+(ch+1)+' 章 '+CH[ch];
+  $$m('.mxDot').forEach(function(d){d.classList.toggle('past',+d.getAttribute('data-c')<=ch)});
+  $$m('.mxTicks span').forEach(function(b){b.classList.toggle('cur',+b.getAttribute('data-c')===ch)})}
+function goCh(c){var i=steps.findIndex(function(s){return s.ch===c});if(i>=0)go(i)}
+async function go(i){
+  cur=i;var tok=stopSpeech();if(S.paused)setPaused(false);
+  $m('#mxSl').value=i;$m('#mxNo').textContent=(i+1)+' / '+steps.length;showCh(steps[i].ch);
+  try{steps[i].show()}catch(e){}
+  var ok=await say(steps[i].segs);if(!ok||tok!==S.tok)return;
+  await sleep(900,tok);if(tok!==S.tok)return;
+  if(i+1<steps.length)go(i+1);
+  else{sfxWin();var ov=$m('#mxOv');$m('#mxPanel').innerHTML=owlSVG(false).replace('class="mxOwl"','class="mxOwl" style="height:120px"')+'<h2>名師教室上完了！</h2><p>現在去闖關，看看你學會了沒有！</p><div class="mxBtns"><button id="mxEndHome">回首頁</button><button class="alt" id="mxEndAgain">再上一次</button></div>';ov.classList.add('on');
+    $m('#mxEndHome').onclick=closeLesson;$m('#mxEndAgain').onclick=function(){ov.classList.remove('on');go(0)}}
+}
+function openLesson(){
+  build();stopHost();
+  steps=makeSteps();
+  $m('#mxTtl').textContent='名師教室・'+(CFG.zh||document.title);
+  var n=CH.length;
+  $m('#mxBar').innerHTML='<div class="mxFill" id="mxFill"></div>'+CH.map(function(c,i){return '<div class="mxDot" data-c="'+i+'" style="left:'+(n>1?i/(n-1)*100:0)+'%">'+(i+1)+'</div>'}).join('')+'<div class="mxThumb" id="mxThumb"></div>';
+  $m('#mxTicks').innerHTML=CH.map(function(c,i){return '<span data-c="'+i+'" style="left:'+(n>1?i/(n-1)*100:0)+'%"><i class="lg">'+c+'</i><i class="sh">'+CHS[i]+'</i></span>'}).join('');
+  $$m('.mxTicks span').forEach(function(b){b.onclick=function(){goCh(+b.getAttribute('data-c'))}});
+  $m('#mxSl').max=steps.length-1;
+  $m('#mxOv').classList.remove('on');
+  $m('#mxRoot').classList.add('on');
+  go(0);
+}
+function closeLesson(){stopSpeech();setPaused(false);var r=$m('#mxRoot');if(r)r.classList.remove('on');
+  if(START_FROM_LINK){START_FROM_LINK=false;try{if(typeof window.goHome==='function')window.goHome()}catch(e){}}}
+window.MX_openLesson=openLesson;
+
+/* ---------------- 首頁：使用說明＋名師教室按鍵 ---------------- */
+var IN_LINE=/\bLine\//i.test(navigator.userAgent);
+var START_FROM_LINK=false;
+function teachClick(e){if(e){e.preventDefault();e.stopPropagation()}
+  if(IN_LINE&&!/openExternalBrowser/.test(location.search)){try{var u=new URL(location.href);u.searchParams.set('openExternalBrowser','1');u.searchParams.set('mx','1');location.href=u.toString();return}catch(x){}}
+  openLesson()}
+function guideHTML(){
+  var ow='<svg viewBox="-75 -185 150 195">'+owl()+'</svg>';
+  var cards=[[ow,'先到<b>名師教室</b><br>聽老師教英文'],
+    ['<span style="font-size:clamp(22px,4.6vh,40px)">🗺️⭐</span>','再按<b>開始闖關</b><br>答對得到星星'],
+    ['<span class="mxMb">再聽一次</span><span class="mxMb">唸慢一點</span><span class="mxMb">暫停</span>','聽不清楚、太快了<br>就按這些按鈕'],
+    ['<span class="mxMb" style="background:#e63946">第一組 3</span><span class="mxMb" style="background:#2f9e5b">第二組 2</span>','上課可以用<b>分組競賽</b><br>各組輪流答題']];
+  return cards.map(function(c,i){return '<div class="mxGcard"><span class="mxGno">'+(i+1)+'</span><div class="mxGpic">'+c[0]+'</div><div class="mxGtx">'+c[1]+'</div></div>'}).join('')}
+function injectHome(){
+  var g=document.querySelector('#goGroup,#goTeam,#goBattle');
+  if(!g||g.getAttribute('data-mx'))return;
+  g.setAttribute('data-mx','1');
+  if(/小組競賽/.test(g.textContent))g.textContent=g.textContent.replace('小組競賽','分組競賽');
+  var row=g.parentNode;
+  var first=row.querySelector('button:not(#goGroup):not(#goTeam):not(#goBattle)')||g;
+  var b=document.createElement('button');b.type='button';b.className=(first.className||'')+' mxTeachBtn';b.textContent='名師教室';b.id='goTeach';
+  b.addEventListener('click',teachClick);
+  row.insertBefore(b,row.firstChild);
+  if(!document.getElementById('mxGuideStyle')){var st=document.createElement('style');st.id='mxGuideStyle';st.textContent=CSS.slice(CSS.indexOf('.mxGuide{'));document.head.appendChild(st)}
+  var gd=document.createElement('div');gd.className='mxGuide';gd.innerHTML=guideHTML();
+  row.parentNode.insertBefore(gd,row);
+}
+function boot(){
+  injectHome();
+  try{new MutationObserver(function(){injectHome()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+  try{var q=new URLSearchParams(location.search);
+    if(q.get('mx')==='1'){var u=new URL(location.href);u.searchParams.delete('mx');u.searchParams.delete('openExternalBrowser');try{history.replaceState(null,'',u.toString())}catch(x){}
+      START_FROM_LINK=true;build();steps=[];$m('#mxRoot').classList.add('on');$m('#mxStage').innerHTML=owlSVG(true);$m('#mxCap').innerHTML='';
+      $m('#mxPanel').innerHTML='<h2>名師教室</h2><p>準備好了嗎？</p><div class="mxBtns"><button id="mxStart">點一下開始上課</button></div>';$m('#mxOv').classList.add('on');
+      $m('#mxStart').onclick=function(){try{var u2=new SpeechSynthesisUtterance(' ');u2.volume=0;speechSynthesis.speak(u2)}catch(x){}openLesson()}}}catch(e){}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+
 </script>
 </body>
 </html>
