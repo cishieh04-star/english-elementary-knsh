@@ -503,7 +503,7 @@ G.name=store.get('g4u2name')||'';G.buddy=+(store.get('g4u2buddy')||0)||0;
 const synth=window.speechSynthesis;
 const SP={rate:1,voice:true,homeVoice:true,tok:0,paused:false};
 /* 字母名稱用固定拼法，手機不會唸出 capital，也不會把 F、H、W 唸錯 */
-const LNM={A:'ay',B:'bee',C:'see',D:'dee',E:'ee',F:'eff',G:'gee',H:'aitch',I:'eye',J:'jay',K:'kay',L:'el',M:'em',N:'en',O:'oh',P:'pee',Q:'cue',R:'ar',S:'ess',T:'tee',U:'you',V:'vee',W:'double you',X:'ex',Y:'why',Z:'zee','-':'dash',"'":'apostrophe'};
+const LNM={A:'A.',B:'bee',C:'see',D:'dee',E:'e.',F:'eff',G:'gee',H:'aitch',I:'eye',J:'jay',K:'kay',L:'el',M:'em',N:'en',O:'oh',P:'pee',Q:'cue',R:'ar',S:'ess',T:'tee',U:'you',V:'vee',W:'double you',X:'ex',Y:'why',Z:'zee','-':'dash',"'":'apostrophe'};
 const LN=c=>LNM[c.toUpperCase()]||c;
 let unlockAt=-1e9,unlocked=false;
 /* 手指放開（或點一下）的那一瞬間把聲音打開；iPhone 只認這一下 */
@@ -1463,7 +1463,7 @@ async function say(segs,opts){opts=opts||{};var tok=S.tok;if(opts.guide&&!S.guid
     for(var j=0;j<parts.length;j++){for(;;){await waitIfPaused();if(tok!==S.tok)return false;
       await utter(parts[j][1],parts[j][0]);if(tok!==S.tok)return false;if(S.paused)continue;break}}}
   return tok===S.tok}
-var LETTER={a:'A.',b:'bee',c:'see',d:'dee',e:'ee',f:'eff',g:'gee',h:'aitch',i:'eye',j:'jay',k:'kay',l:'el',m:'em',n:'en',o:'oh',p:'pee',q:'cue',r:'are',s:'ess',t:'tee',u:'you',v:'vee',w:'double you',x:'ex',y:'why',z:'zee'};
+var LETTER={a:'A.',b:'bee',c:'see',d:'dee',e:'e.',f:'eff',g:'gee',h:'aitch',i:'eye',j:'jay',k:'kay',l:'el',m:'em',n:'en',o:'oh',p:'pee',q:'cue',r:'are',s:'ess',t:'tee',u:'you',v:'vee',w:'double you',x:'ex',y:'why',z:'zee'};
 var AC=null;function tone(f,t0,d,g){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
   var o=AC.createOscillator(),gn=AC.createGain(),t=AC.currentTime+t0;o.type='sine';o.frequency.value=f;gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(g||0.05,t+0.02);gn.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(gn);gn.connect(AC.destination);o.start(t);o.stop(t+d+0.05)}catch(e){}}
 function sfxWin(){[523,587,659,784,880,1047,1319].forEach(function(f,i){tone(f,i*0.11,0.5,0.045)})}
