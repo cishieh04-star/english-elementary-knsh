@@ -383,7 +383,32 @@ const ZH_FIX=[[/得越多/g,'的越多']];
 const EN_FIX=[[/\bthe UK\b/g,'the U.K.'],[/\bthe USA\b/g,'the U.S.A.'],[/\bUK\b/g,'U.K.'],[/\bUSA\b/g,'U.S.A.'],[/\bMr\. /g,'Mister ']];
 function fixEn(t){EN_FIX.forEach(([a,b])=>t=t.replace(a,b));return t}
 function fixZh(t){ZH_FIX.forEach(([a,b])=>t=t.replace(a,b));return t}
+/* ===== 名師教室：Google 預錄聲音（audio-english），找不到音檔就用電腦聲音 ===== */
+var GV={dir:'../audio-english/audio/ww-7-3/',man:null,bad:{},el:null,lesson:false,fin:null,
+ key:function(s){var x=0x811c9dc5;for(var i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,0x01000193)>>>0}return ('0000000'+x.toString(16)).slice(-8)},
+ load:function(){if(GV.man)return;GV.man={};try{fetch(GV.dir+'manifest.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.keys)j.keys.forEach(function(k){GV.man[k]=1})}).catch(function(){})}catch(e){}},
+ has:function(lang,t){var k=GV.key(lang+'|'+t.trim());return !!(GV.man&&GV.man[k]&&!GV.bad[k])},
+ unlock:function(){/* 第一次點按時讓播放器醒來，iPhone（含 LINE）之後才能一句接一句自動播 */
+  try{if(!GV.el){GV.el=new Audio();GV.el.preload='auto'}var a=GV.el;a.muted=true;
+   a.src='data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjI5LjEwMAAAAAAAAAAAAAAA//tQxAADB8AhSmxhIIEVCSiJrDCQBTcu3UrAIwUdkRgQbFAZC1CQEwTJ9mjRvBA4UOLD8nKVOWfh+UlK3z/177OXrfOdKl7pyn3Xf//WreyTRUoAWgBgkOAGbZHBgG1OF6zM82DWbZaUmMBptgQhGjsyYqc9ae9XFz280948NMBWInljyzsNRFLPWdnZGWrddDsjK1unuSrVN9jJsK8KuQtQCtMBjCEtImISdNKJOopIpBFpNSMbIHCSRpRR5iakjTiyzLhchUUBwCgyKiweBv/7UsQbg8isVNoMPMjAAAA0gAAABEVFGmgqK////9bP/6XCykxBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq';
+   var pr=a.play();if(pr&&pr.then)pr.then(function(){a.pause();a.muted=false}).catch(function(){a.muted=false});else a.muted=false}catch(e){}},
+ stop:function(){var a=GV.el;if(a){try{a.onended=a.onerror=a.onplaying=null;a.pause()}catch(e){}}var f=GV.fin;GV.fin=null;if(f)f('cancel')},
+ play:function(lang,t){return new Promise(function(res){
+  GV.stop();var k=GV.key(lang+'|'+t.trim());if(!GV.el)GV.el=new Audio();var a=GV.el;a.muted=false;
+  var ok=false,end=false,tm;
+  var fin=function(r){if(end)return;end=true;clearTimeout(tm);if(GV.fin===fin)GV.fin=null;res(r)};GV.fin=fin;
+  var bad=function(){if(end)return;GV.bad[k]=1;try{a.onended=a.onerror=a.onplaying=null;a.pause()}catch(e){}end=true;clearTimeout(tm);if(GV.fin===fin)GV.fin=null;res(utterTTS(t,lang))};
+  try{a.preservesPitch=true;a.mozPreservesPitch=true;a.webkitPreservesPitch=true}catch(e){}
+  a.onplaying=function(){ok=true};a.onended=function(){fin('done')};a.onerror=bad;
+  var r=Math.max(0.5,Math.min(2,S.mult));a.src=GV.dir+k+'.mp3';a.playbackRate=r;try{a.defaultPlaybackRate=r}catch(e){}
+  tm=setTimeout(function(){if(!ok)bad()},8000);
+  var p=a.play();if(p&&p.catch)p.catch(bad)})}};
 function utter(text,lang){
+  if(GV.lesson){var ft=(lang==='en'&&typeof fixEn==='function')?fixEn(text):text;if(GV.has(lang,ft))return GV.play(lang,ft)}
+  return utterTTS(text,lang);
+}
+GV.load();window.WW_GV=GV;
+function utterTTS(text,lang){
   return new Promise(res=>{
     const rate=Math.max(0.5,Math.min(1.4,(lang==='en'?0.85:0.95)*S.mult));
     const est=(lang==='en'?text.length*85:text.length*280)/rate+3500;
@@ -400,11 +425,11 @@ function utter(text,lang){
     try{speechSynthesis.speak(u)}catch(e){done('done')}
   });
 }
-function stopSpeech(){S.tok++;try{speechSynthesis.cancel()}catch(e){}return S.tok}
+function stopSpeech(){S.tok++;GV.stop();try{speechSynthesis.cancel()}catch(e){}return S.tok}
 async function waitIfPaused(){while(S.paused)await new Promise(r=>S.waiters.push(r))}
 function setPaused(p){
   S.paused=p;document.body.classList.toggle('paused',p);
-  if(p){try{speechSynthesis.cancel()}catch(e){}}else{S.waiters.splice(0).forEach(r=>r())}
+  if(p){GV.stop();try{speechSynthesis.cancel()}catch(e){}}else{S.waiters.splice(0).forEach(r=>r())}
   document.querySelectorAll('.bPause').forEach(b=>b.classList.toggle('act',p));
   document.querySelectorAll('.bGo').forEach(b=>b.classList.toggle('act',false));
 }
@@ -756,7 +781,7 @@ let STARS=0;const CLEARED=new Set();
 const WHOZH=w=>CAST[w]?`${w} ${CAST[w].zh}`:w;
 function wordSpans(s){return s.split(' ').map((w,i)=>`<span class="w en" data-i="${i}">${esc(w)}</span>`).join(' ')}
 function updStars(){document.querySelectorAll('.sc').forEach(e=>e.textContent=STARS)}
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));checkFit()}
+function show(id){GV.lesson=false;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));checkFit()}
 function buildCtrls(){
   document.querySelectorAll('.cbar').forEach(c=>{
     c.innerHTML=`<button class="bVoice">🔊 不要語音說明</button><button class="bSlow">🐢 唸慢一點</button><span class="spd">語速 <b class="spv"></b></span><button class="bFast">🐇 唸快一點</button><button class="bPause">⏸ 暫停</button><button class="bGo">▶ 繼續</button>`;
@@ -892,6 +917,7 @@ function lessonSteps(){
   return st;
 }
 function runLesson(){
+  GV.lesson=true;GV.load();GV.unlock();
   const CHAPS=['開場',L.lesson.vocabName,'英文說故事','故事一句一句','句型','自然發音',L.lesson.themeName];
   const CHAPS_SHORT=['開場','單字','英文故事','一句一句','句型','發音',L.lesson.themeShort];
   const steps=lessonSteps();
@@ -1292,7 +1318,7 @@ $('#guide').innerHTML=[
  [`<span class="mteam" style="background:#e63946">紅隊 3</span><span class="mteam" style="background:#1f78c1">藍隊 2</span>`,'上課可以用<b>分組競賽</b><br>各隊輪流答題']
 ].map(([pic,tx],i)=>`<div class="gcard"><span class="gno">${i+1}</span><div class="gpic">${pic}</div><div class="gtx">${tx}</div></div>`).join('');
 buildCtrls();updStars();
-$('#btnCover').onclick=()=>{ac();loadVoices();try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}show('home');say([M(L.welcome)])};
+$('#btnCover').onclick=()=>{ac();GV.unlock();loadVoices();try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}show('home');say([M(L.welcome)])};
 $('#btnGo').onclick=()=>{ac();stopSpeech();
   if(IN_LINE&&!params.has('openExternalBrowser')){const u=new URL(location.href);u.searchParams.set('openExternalBrowser','1');u.searchParams.set('start','map');location.href=u.toString();return}
   goMap()};
