@@ -799,6 +799,7 @@ async function choose(items,correct,opt={}){
   const r=(RENDER[style]||renderRow)(host,items,opt);
   r.busy=false;LV.tot++;
   let wrong=0,stopCoach=false;
+  window.__AQ={key:r,el:()=>r.els[correct],active:()=>!r.busy&&!paused,reveal:async el=>{if(r.busy)return;wrong=Math.max(1,wrong);r.busy=true;el.classList.add('hint');try{await zh('時間到了，答案是這一個。')}catch(e){}r.busy=false;el.click()}};
   if(opt.coach){(async()=>{let it=0;try{while(!stopCoach){if(!r.busy&&!(r.lastAct&&performance.now()-r.lastAct<GAP()*.9)){if(it>=2&&r.els[correct])r.els[correct].classList.add('hint');await runSteps(opt.coach(it++,r),()=>stopCoach||r.busy);}if(stopCoach)break;await sleep(GAP());}}catch(e){}})();}
   while(true){
     const i=await waitEvent(done=>{r.els.forEach((e,k)=>{e.onclick=()=>{if(r.busy||e.classList.contains('bad')||paused)return;done(k);};});});
@@ -1686,6 +1687,27 @@ document.addEventListener('pointerdown',()=>{if(!needUnlock)return;needUnlock=fa
     if(go==='trace'){resumeTrace(+q.get('lv')||0,+q.get('li')||0,q.get('w')||'');return;}
     if(go==='start'){showMap();return;}}
   showTitle();
+})();
+</script>
+<script>
+/* ===== 5 秒自動出答案：題目和選項都唸完後，小朋友 5 秒都沒有點，就自動出答案（不給星星） ===== */
+(function(){var A={k:null,idle:0,playing:[]};window.AUTO5=A;
+ try{var P=HTMLMediaElement.prototype,op=P.play;P.play=function(){var a=this;if(A.playing.indexOf(a)<0)A.playing.push(a);return op.apply(this,arguments)}}catch(e){}
+ function talking(){try{if(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending))return true}catch(e){}
+  for(var i=A.playing.length-1;i>=0;i--){var a=A.playing[i];if(a.paused||a.ended)A.playing.splice(i,1)}return A.playing.length>0}
+ function shown(el){if(!el||!el.isConnected)return false;var r=el.getBoundingClientRect();if(r.width<4||r.height<4)return false;
+  var x=Math.min(innerWidth-1,Math.max(0,r.left+r.width/2)),y=Math.min(innerHeight-1,Math.max(0,r.top+r.height/2)),t=document.elementFromPoint(x,y);
+  return !!t&&(t===el||el.contains(t)||t.contains(el))}
+ addEventListener('pointerdown',function(){A.idle=0},true);addEventListener('keydown',function(){A.idle=0},true);
+ setInterval(function(){var a=null;
+  try{a=window.__AQP?window.__AQP():null;if(!a&&window.__AQ){var q=window.__AQ;if(!q.active||q.active())a={key:q.key,el:q.el(),reveal:q.reveal}}}catch(e){a=null}
+  if(!a){A.k=null;A.idle=0;return}
+  if(a.key!==A.k){A.k=a.key;A.idle=0;return}
+  if(A.idle<0)return;
+  if(!shown(a.el)||document.hidden||talking()){A.idle=0;return}
+  A.idle+=500;
+  if(A.idle>=5000){A.idle=-1;A.n=(A.n||0)+1;try{a.reveal(a.el)}catch(e){}}
+ },500);
 })();
 </script>
 </body>
